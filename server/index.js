@@ -8,13 +8,12 @@ const dotenv = require('dotenv');
 dotenv.config();
 
 // .env values are added to process.env
-console.log(process.env.URL); // xyz
 
 //////////////////////////
 // Constants
 //////////////////////////
 
-const port = 5173;
+const port = 8080;
 const pathToFrontend = path.join(__dirname, '../frontend');
 const app = express();
 
@@ -24,7 +23,7 @@ const app = express();
 
 const logRoutes = (req, res, next) => {
     const time = new Date().toLocaleString();
-    console.log(`${req.method}: ${process.env.URL} - ${time}`);
+    console.log(`${req.method}: ${req.originalUrl} - ${time}`);
     next(); // Passes the request to the next middleware/controller
 };
 // Register the logRoutes middleware globally to log all requests
@@ -36,8 +35,12 @@ app.use(serveStatic);
 
 const getGifs = async (req, res, next) => {
     try {
-        // The URL is a relative path to the same-origin server
-        const response = await fetch(process.env.URL);
+        const { search } = req.query;
+        const url = search
+            ? `https://api.giphy.com/v1/gifs/search?limit=3&rating=g&api_key=${process.env.API_KEY}&q=${encodeURIComponent(search)}`
+            : `https://api.giphy.com/v1/gifs/trending?limit=3&rating=g&api_key=${process.env.API_KEY}`;
+
+        const response = await fetch(url);
 
         if (!response.ok) {
             throw Error(`Fetch failed. ${response.status} ${response.statusText}`);
@@ -49,7 +52,7 @@ const getGifs = async (req, res, next) => {
     }
     catch (error) {
         console.log("Error caught! " + error.message);
-        res.send(error);
+        res.status(503).send({ error });
     }
 }
 
